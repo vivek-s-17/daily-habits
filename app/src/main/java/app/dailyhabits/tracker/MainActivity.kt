@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.DialogInterface
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
@@ -35,6 +36,10 @@ private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
 private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 
 class MainActivity : Activity() {
+    companion object {
+        const val ACTION_NEW_HABIT = "app.dailyhabits.tracker.NEW_HABIT"
+    }
+
     private var habits = mutableListOf<Habit>()
     private lateinit var list: LinearLayout
     private lateinit var ring: RingView
@@ -99,16 +104,8 @@ class MainActivity : Activity() {
         val pin = tv(14f, accent, bold = true)
         pin.gravity = Gravity.CENTER
         pin.setPadding(dp(8), dp(14), dp(8), dp(14))
-        if (mgr.isRequestPinAppWidgetSupported) {
-            pin.text = getString(R.string.pin_widget)
-            pin.setOnClickListener {
-                mgr.requestPinAppWidget(ComponentName(this, HabitWidget::class.java), null, null)
-            }
-        } else {
-            pin.text = getString(R.string.widget_tip)
-            pin.setTextColor(mute)
-            pin.typeface = Typeface.DEFAULT
-        }
+        pin.text = getString(R.string.pin_widget)
+        pin.setOnClickListener { widgetHelp(mgr) }
         content.addView(pin, LinearLayout.LayoutParams(MATCH, WRAP))
 
         scroll.addView(content)
@@ -129,10 +126,34 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
+
     override fun onResume() {
         super.onResume()
         habits = Store.load(this)
         render()
+        // Opened from the widget's "+ New habit" button
+        if (intent?.action == ACTION_NEW_HABIT) {
+            intent = Intent(this, MainActivity::class.java)
+            editDialog(null)
+        }
+    }
+
+    /** Some launchers (e.g. Xiaomi HyperOS) ignore the automatic request, so always show the manual steps too. */
+    private fun widgetHelp(mgr: AppWidgetManager) {
+        val b = AlertDialog.Builder(this)
+            .setTitle(R.string.widget_help_title)
+            .setMessage(R.string.widget_help_body)
+            .setNegativeButton(R.string.ok, null)
+        if (mgr.isRequestPinAppWidgetSupported) {
+            b.setPositiveButton(R.string.try_auto) { _, _ ->
+                mgr.requestPinAppWidget(ComponentName(this, HabitWidget::class.java), null, null)
+            }
+        }
+        b.show()
     }
 
     private fun render() {

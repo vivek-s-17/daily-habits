@@ -6,4 +6,5 @@
     <color name="w_bg">#F7FBFB</color>
     <color name="w_ink">#0F2421</color>
     <color name="w_mute">#5B706E</color>
+    <color name="w_chip">#E3EEEF</color>
 </resources>

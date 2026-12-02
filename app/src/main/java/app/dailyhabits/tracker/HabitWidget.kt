@@ -42,7 +42,7 @@ class HabitWidget : AppWidgetProvider() {
         private const val ACTION_TOGGLE = "app.dailyhabits.tracker.TOGGLE"
         private const val ACTION_MIDNIGHT = "app.dailyhabits.tracker.MIDNIGHT"
         private const val EXTRA_ID = "habit_id"
-        private const val MAX_ROWS = 6
+        private const val MAX_ROWS = 5
 
         fun refresh(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
@@ -53,6 +53,8 @@ class HabitWidget : AppWidgetProvider() {
             scheduleMidnight(context)
         }
 
+        private val DOTS = intArrayOf(R.id.d0, R.id.d1, R.id.d2, R.id.d3, R.id.d4, R.id.d5, R.id.d6)
+
         private fun build(context: Context): RemoteViews {
             val habits = Store.load(context)
             val today = LocalDate.now()
@@ -62,6 +64,7 @@ class HabitWidget : AppWidgetProvider() {
             val rv = RemoteViews(context.packageName, R.layout.widget)
             rv.setTextViewText(R.id.w_date, today.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())))
             rv.setTextViewText(R.id.w_progress, if (habits.isEmpty()) "" else "$done of ${habits.size} done")
+            rv.setProgressBar(R.id.w_bar, 100, if (habits.isEmpty()) 0 else done * 100 / habits.size, false)
             rv.setViewVisibility(R.id.w_empty, if (habits.isEmpty()) View.VISIBLE else View.GONE)
             rv.removeAllViews(R.id.w_rows)
 
@@ -74,23 +77,35 @@ class HabitWidget : AppWidgetProvider() {
                 row.setImageViewResource(R.id.r_circle, if (on) R.drawable.w_circle_on else R.drawable.w_circle_off)
                 row.setInt(R.id.r_circle, "setColorFilter", h.color)
                 row.setViewVisibility(R.id.r_check, if (on) View.VISIBLE else View.INVISIBLE)
+                for (i in 0 until 7) {
+                    val day = today.minusDays((6 - i).toLong()).toString()
+                    row.setInt(DOTS[i], "setColorFilter", h.color)
+                    row.setInt(DOTS[i], "setImageAlpha", if (day in h.done) 255 else 55)
+                }
                 row.setContentDescription(R.id.r_root, (if (on) "Undo " else "Check in ") + h.name)
                 row.setOnClickPendingIntent(R.id.r_root, togglePending(context, h.id))
                 rv.addView(R.id.w_rows, row)
             }
 
             val extra = habits.size - MAX_ROWS
-            rv.setViewVisibility(R.id.w_more, if (extra > 0) View.VISIBLE else View.GONE)
-            rv.setTextViewText(R.id.w_more, "+$extra more in the app")
+            rv.setTextViewText(R.id.w_more, if (extra > 0) "+$extra more in the app" else "")
 
             val open = PendingIntent.getActivity(
                 context, 0,
                 Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
+            val add = PendingIntent.getActivity(
+                context, 2,
+                Intent(context, MainActivity::class.java)
+                    .setAction(MainActivity.ACTION_NEW_HABIT)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
             rv.setOnClickPendingIntent(R.id.w_header, open)
             rv.setOnClickPendingIntent(R.id.w_empty, open)
             rv.setOnClickPendingIntent(R.id.w_more, open)
+            rv.setOnClickPendingIntent(R.id.w_add, add)
             return rv
         }
 

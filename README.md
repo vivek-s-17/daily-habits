@@ -6,21 +6,28 @@ Inspired by habit trackers such as Ripples: one colour per habit, a calendar gri
 
 ## Features
 
-**App**
-- A card for each habit with a large check button for today
-- Current streak and best streak
-- Last 7 days as tappable buttons, so you can fix a day you forgot to log
-- 20-week calendar grid (tap any past day to toggle it)
-- Daily progress ring ("2/4 done today")
-- Add, rename, recolour, reorder and delete habits
-- Light and dark mode, following the phone's setting
-- A button that adds the widget to the home screen
+**Habits**
+- Yes/no habits or counting habits ("8 glasses of water", "20 pages")
+- Schedule: every day, specific weekdays, or a number of times per week
+- Icon and colour per habit; reorder, archive and restore, delete
+- Current and best streak (in days, or weeks for "times per week" habits)
+- Last 7 days and a 20-week calendar grid; tap a day to fix it
+- Long-press a day for notes ("ran 5 km") and rest / sick-day skips that keep the streak
 
-**Widget**
-- Today's date and how many habits are done
-- Up to 6 habits; tap a row to check in or undo
-- Tap the header to open the app
-- Resizable, and moves to the new day just after midnight
+**Reminders**
+- A daily reminder time per habit, only on days the habit is due and not yet done
+- The notification has a **Done** button (or **+1** for counting habits)
+- Optional evening summary of habits still left
+
+**Stats**
+- Completion rate this month and over the last 30 days
+- Check-ins by day of the week, completion over the last 6 months, and a 12-month grid
+- Recent notes
+
+**Widgets**
+- Habit list (4×2): progress bar, up to 5 habits with 7-day dots; tap to check in; + New habit
+- Single habit (1×1): pick a habit; shows its ring and streak; tap to check in
+- Today's progress (2×2): ring with how much of today is done
 
 **Privacy**
 - All data stays on the phone. No account, no ads, no internet permission.
@@ -64,10 +71,12 @@ Or from a terminal:
 ```
 app/src/main/
   java/app/dailyhabits/tracker/
-    MainActivity.kt   app screen: habit cards, dialogs
-    HabitWidget.kt    home-screen widget and its tap actions
-    Store.kt          saving/loading habits, streak maths
-    Views.kt          calendar grid and progress ring
+    Model.kt          Habit data, saving/loading, streaks and stats maths
+    MainActivity.kt   main screen, add/edit and day dialogs, settings
+    StatsActivity.kt  stats screen
+    Reminders.kt      reminder alarms and notifications
+    Widgets.kt        the three home-screen widgets and the habit picker
+    Views.kt          calendar grid, progress ring, bar chart
   res/
     layout/           widget layouts
     xml/              widget settings (size, refresh)
@@ -78,4 +87,5 @@ app/src/main/
 ## Tech
 - Kotlin, plain Android views (no extra libraries)
 - Android Gradle Plugin 8.7.3, Kotlin 2.0.21, Gradle 8.14.3
-- Habits are stored as JSON in SharedPreferences; each check-in is an ISO date (`yyyy-MM-dd`)
+- Habits are stored as JSON in SharedPreferences, keyed by ISO date (`yyyy-MM-dd`); data from older versions is migrated automatically
+- Reminders use inexact alarms (no exact-alarm permission needed) and are re-set after a reboot

@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,8 +26,18 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK
+      - name: Upload APK (workflow artifact)
         uses: actions/upload-artifact@v4
         with:
           name: DailyHabits-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish APK to Releases (tag "latest")
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk DailyHabits.apk
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest DailyHabits.apk \
+            --title "Daily Habits (latest build)" \
+            --notes "Built automatically from commit ${GITHUB_SHA::7}. Tap DailyHabits.apk on your Android phone to download and install."

@@ -15,6 +15,18 @@ android {
         versionName = "1.0"
     }
 
+    // Fixed debug key so every build (GitHub or local) is signed the same way and
+    // a new version installs over the old one without losing data.
+    // Debug-only key with Android's standard public password; not for Play Store release.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

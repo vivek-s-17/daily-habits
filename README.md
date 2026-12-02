@@ -29,13 +29,14 @@ Requires Android 8.0 (API 26) or later.
 
 ## Build the APK
 
-### Option 1: GitHub Actions (no setup)
-This repository includes a workflow at `.github/workflows/build-apk.yml` that builds the app on every push to `main`.
+### Option 1: Download the ready-made APK (easiest)
+Every push to `main` builds the app with GitHub Actions (`.github/workflows/build-apk.yml`) and publishes it as a release.
 
-1. Open the **Actions** tab of this repository.
-2. Open the latest **Build APK** run (or click **Build APK › Run workflow** to start one).
-3. When it shows a green tick, scroll to **Artifacts** and download **DailyHabits-apk**.
-4. Unzip it to get `app-debug.apk`.
+1. On your phone, open this repository on github.com (signed in).
+2. Tap **Releases** › **Daily Habits (latest build)**.
+3. Under **Assets**, tap **DailyHabits.apk**.
+
+The same file is also attached to each run in the **Actions** tab as **DailyHabits-apk** (a zip).
 
 ### Option 2: On the phone with Code on the Go
 1. Install Code on the Go from appdevforall.org and let it finish its first-time setup.
@@ -54,9 +55,10 @@ Or from a terminal:
 ## Install on the phone
 1. Copy `app-debug.apk` to the phone (or download it there) and tap it.
 2. When asked, allow **Install unknown apps** for your browser or file manager.
-3. If Play Protect warns that the app is unknown, choose **Install anyway**. This happens because the app is self-built and not from the Play Store.
-4. Open **Daily Habits** and add your habits.
-5. Tap **Add the widget to your home screen**, or long-press the home screen › **Widgets** › **Daily Habits**.
+3. Updating later: install the new APK over the old one. Your habits are kept, because every build is signed with the same key (`app/debug.keystore`).
+4. If Play Protect warns that the app is unknown, choose **Install anyway**. This happens because the app is self-built and not from the Play Store.
+5. Open **Daily Habits** and add your habits.
+6. Tap **Add the widget to your home screen**, or long-press the home screen › **Widgets** › **Daily Habits**.
 
 ## Project structure
 ```

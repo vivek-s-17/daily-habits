@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Daily Habits</string>
+    <string name="today">Today</string>
+    <string name="new_habit_button">+  New habit</string>
+    <string name="new_habit">New habit</string>
+    <string name="edit_habit">Edit habit</string>
+    <string name="add">Add</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="name_hint">e.g. Stretch for 10 minutes</string>
+    <string name="name_needed">Give the habit a name</string>
+    <string name="delete_title">Delete “%1$s”?</string>
+    <string name="delete_body">Its check-in history will be removed too.</string>
+    <string name="empty_title">No habits yet</string>
+    <string name="empty_body">Tap “New habit” to add your first one.</string>
+    <string name="pin_widget">Add the widget to your home screen</string>
+    <string name="widget_tip">Long-press your home screen, choose Widgets, then Daily Habits to check in without opening the app.</string>
+    <string name="widget_name">Daily Habits</string>
+    <string name="widget_desc">Check in on today\'s habits from your home screen</string>
+    <string name="widget_empty">Tap to open Daily Habits and add a habit.</string>
+</resources>

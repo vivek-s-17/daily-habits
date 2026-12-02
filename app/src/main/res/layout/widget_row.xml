@@ -54,21 +54,13 @@
             android:textSize="12sp" />
     </LinearLayout>
 
-    <!-- Last 7 days, oldest on the left; today on the right -->
-    <LinearLayout
-        android:id="@+id/r_days"
+    <!-- Mini GitHub-style heatmap of the last 13 weeks -->
+    <ImageView
+        android:id="@+id/r_heat"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_height="40dp"
         android:layout_marginStart="8dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <ImageView android:id="@+id/d0" android:layout_width="9dp" android:layout_height="9dp" android:layout_marginStart="4dp" android:importantForAccessibility="no" android:src="@drawable/w_dot" />
-        <ImageView android:id="@+id/d1" android:layout_width="9dp" android:layout_height="9dp" android:layout_marginStart="4dp" android:importantForAccessibility="no" android:src="@drawable/w_dot" />
-        <ImageView android:id="@+id/d2" android:layout_width="9dp" android:layout_height="9dp" android:layout_marginStart="4dp" android:importantForAccessibility="no" android:src="@drawable/w_dot" />
-        <ImageView android:id="@+id/d3" android:layout_width="9dp" android:layout_height="9dp" android:layout_marginStart="4dp" android:importantForAccessibility="no" android:src="@drawable/w_dot" />
-        <ImageView android:id="@+id/d4" android:layout_width="9dp" android:layout_height="9dp" android:layout_marginStart="4dp" android:importantForAccessibility="no" android:src="@drawable/w_dot" />
-        <ImageView android:id="@+id/d5" android:layout_width="9dp" android:layout_height="9dp" android:layout_marginStart="4dp" android:importantForAccessibility="no" android:src="@drawable/w_dot" />
-        <ImageView android:id="@+id/d6" android:layout_width="12dp" android:layout_height="12dp" android:layout_marginStart="4dp" android:importantForAccessibility="no" android:src="@drawable/w_dot" />
-    </LinearLayout>
+        android:adjustViewBounds="true"
+        android:importantForAccessibility="no"
+        android:scaleType="fitEnd" />
 </LinearLayout>

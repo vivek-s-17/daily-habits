@@ -25,7 +25,8 @@ Inspired by habit trackers such as Ripples: one colour per habit, a calendar gri
 - Recent notes
 
 **Widgets**
-- Habit list (4×2): progress bar, up to 5 habits with 7-day dots; tap to check in; + New habit
+- Habit list (4×2): progress bar, up to 5 habits each with a mini 13-week heatmap; tap to check in; + New habit
+- Habit grid (4×2, resizable): GitHub-style contribution grid with month and weekday labels for one habit, or all habits combined in GitHub's green shades; fits as many weeks as the widget is wide; tap to check in
 - Single habit (1×1): pick a habit; shows its ring and streak; tap to check in
 - Today's progress (2×2): ring with how much of today is done
 

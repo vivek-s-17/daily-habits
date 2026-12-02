@@ -36,6 +36,7 @@ object Widgets {
     fun refreshAll(ctx: Context) {
         HabitWidget.refresh(ctx)
         SingleHabitWidget.refresh(ctx)
+        GridWidget.refresh(ctx)
         ProgressWidget.refresh(ctx)
         scheduleMidnight(ctx)
     }
@@ -82,6 +83,122 @@ object Widgets {
         val next = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault())
             .toInstant().toEpochMilli() + 60_000
         am.set(AlarmManager.RTC, next, pi)
+    }
+
+    private val GH_LIGHT = intArrayOf(0xFFE3EBEC.toInt(), 0xFF9BE9A8.toInt(), 0xFF40C463.toInt(), 0xFF30A14E.toInt(), 0xFF216E39.toInt())
+    private val GH_DARK = intArrayOf(0xFF223539.toInt(), 0xFF0E4429.toInt(), 0xFF006D32.toInt(), 0xFF26A641.toInt(), 0xFF39D353.toInt())
+
+    /** 1 = done, 0..1 = partly counted, -1 = skipped (rest / sick day), 0 = nothing. */
+    fun habitLevel(h: Habit, d: LocalDate): Float {
+        val k = d.toString()
+        return when {
+            h.isDone(k) -> 1f
+            h.count(k) > 0 -> h.count(k).toFloat() / h.target
+            h.isSkipped(k) -> -1f
+            else -> 0f
+        }
+    }
+
+    /** Share of the habits due that day which were done (weekly-goal habits count only when done). */
+    fun combinedLevel(habits: List<Habit>, d: LocalDate): Float {
+        val k = d.toString()
+        var due = 0
+        var done = 0
+        for (h in habits) {
+            if (h.created > k) continue
+            val counts = if (h.freq == Freq.WEEKLY) h.isDone(k) else Logic.isScheduled(h, d) && !h.isSkipped(k)
+            if (!counts) continue
+            due++
+            if (h.isDone(k)) done++
+        }
+        return if (due == 0) 0f else done.toFloat() / due
+    }
+
+    /**
+     * GitHub-style contribution grid: one column per week (Monday on top), newest week on the right.
+     * With [color] null it uses GitHub's green shades; otherwise shades of [color].
+     */
+    fun heatmap(
+        ctx: Context, weeks: Int, cellDp: Float, gapDp: Float, labels: Boolean, color: Int?,
+        level: (LocalDate) -> Float
+    ): Bitmap {
+        val dens = ctx.resources.displayMetrics.density
+        val night = night(ctx)
+        val pal = if (night) GH_DARK else GH_LIGHT
+        val empty = pal[0]
+        val cell = cellDp * dens
+        val gap = gapDp * dens
+        val leftW = if (labels) 24 * dens else 0f
+        val topH = if (labels) 14 * dens else 0f
+        val w = (leftW + weeks * (cell + gap) - gap).toInt().coerceAtLeast(1)
+        val h = (topH + 7 * (cell + gap) - gap).toInt().coerceAtLeast(1)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val today = LocalDate.now()
+        val start = Logic.weekStart(today).minusWeeks((weeks - 1).toLong())
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        val ring = Paint(Paint.ANTI_ALIAS_FLAG)
+        ring.style = Paint.Style.STROKE
+        ring.strokeWidth = maxOf(1f, cell * 0.12f)
+        val r = cell * 0.22f
+        val inset = ring.strokeWidth / 2
+        for (col in 0 until weeks) {
+            for (row in 0 until 7) {
+                val d = start.plusDays((col * 7 + row).toLong())
+                if (d.isAfter(today)) continue
+                val lvl = level(d)
+                fill.color = when {
+                    lvl <= 0f -> empty
+                    color == null -> when {
+                        lvl < 0.34f -> pal[1]
+                        lvl < 0.67f -> pal[2]
+                        lvl < 1f -> pal[3]
+                        else -> pal[4]
+                    }
+                    lvl >= 1f -> color
+                    else -> mix(color, empty, 0.35f + 0.4f * lvl)
+                }
+                val x = leftW + col * (cell + gap)
+                val y = topH + row * (cell + gap)
+                c.drawRoundRect(x, y, x + cell, y + cell, r, r, fill)
+                if (lvl < 0f) {
+                    ring.color = color ?: pal[2]
+                    c.drawRoundRect(x + inset, y + inset, x + cell - inset, y + cell - inset, r, r, ring)
+                }
+                if (d == today) {
+                    ring.color = if (night) 0xFFE5F1EF.toInt() else 0xFF0F2421.toInt()
+                    c.drawRoundRect(x + inset, y + inset, x + cell - inset, y + cell - inset, r, r, ring)
+                }
+            }
+        }
+        if (labels) {
+            val t = Paint(Paint.ANTI_ALIAS_FLAG)
+            t.color = if (night) 0xFF8FA5A2.toInt() else 0xFF5B706E.toInt()
+            t.textSize = minOf(10 * dens, cell * 1.1f).coerceAtLeast(7 * dens)
+            var lastX = -1000f
+            var lastMonth = -1
+            for (col in 0 until weeks) {
+                val d = start.plusDays((col * 7).toLong())
+                val m = d.monthValue
+                val x = leftW + col * (cell + gap)
+                if (m != lastMonth && x - lastX > 26 * dens) {
+                    c.drawText(d.month.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()), x, topH - 4 * dens, t)
+                    lastX = x
+                }
+                lastMonth = m
+            }
+            for (row in intArrayOf(0, 2, 4)) {
+                val name = java.time.DayOfWeek.of(row + 1).getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault())
+                val y = topH + row * (cell + gap) + cell / 2 - (t.descent() + t.ascent()) / 2
+                c.drawText(name, 0f, y, t)
+            }
+        }
+        return bmp
+    }
+
+    fun mix(x: Int, y: Int, t: Float): Int {
+        fun ch(p: Int, q: Int) = (p * t + q * (1 - t)).toInt()
+        return Color.rgb(ch(Color.red(x), Color.red(y)), ch(Color.green(x), Color.green(y)), ch(Color.blue(x), Color.blue(y)))
     }
 
     /**
@@ -142,7 +259,6 @@ class HabitWidget : AppWidgetProvider() {
 
     companion object {
         private const val MAX_ROWS = 5
-        private val DOTS = intArrayOf(R.id.d0, R.id.d1, R.id.d2, R.id.d3, R.id.d4, R.id.d5, R.id.d6)
 
         fun refresh(context: Context) {
             val ids = Widgets.ids(context, HabitWidget::class.java)
@@ -182,11 +298,10 @@ class HabitWidget : AppWidgetProvider() {
                 row.setImageViewResource(R.id.r_circle, if (on) R.drawable.w_circle_on else R.drawable.w_circle_off)
                 row.setInt(R.id.r_circle, "setColorFilter", h.color)
                 row.setViewVisibility(R.id.r_check, if (on) View.VISIBLE else View.INVISIBLE)
-                for (i in 0 until 7) {
-                    val day = today.minusDays((6 - i).toLong()).toString()
-                    row.setInt(DOTS[i], "setColorFilter", h.color)
-                    row.setInt(DOTS[i], "setImageAlpha", if (h.isDone(day)) 255 else if (h.count(day) > 0) 140 else 55)
-                }
+                row.setImageViewBitmap(
+                    R.id.r_heat,
+                    Widgets.heatmap(context, 13, 4.6f, 1f, false, h.color) { d -> Widgets.habitLevel(h, d) }
+                )
                 row.setContentDescription(R.id.r_root, (if (on) "Undo " else "Check in ") + h.name)
                 row.setOnClickPendingIntent(R.id.r_root, Widgets.tapPending(context, HabitWidget::class.java, h.id))
                 rv.addView(R.id.w_rows, row)
@@ -271,6 +386,106 @@ class SingleHabitWidget : AppWidgetProvider() {
     }
 }
 
+/**
+ * GitHub-style grid widget for one habit, or all habits combined (green shades by share of the day done).
+ * Fits as many weeks as the widget is wide. Tap to check in today (single habit) or open the app.
+ */
+class GridWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
+        for (id in appWidgetIds) manager.updateAppWidget(id, build(context, id))
+    }
+
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) {
+        manager.updateAppWidget(appWidgetId, build(context, appWidgetId))
+    }
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        val e = SingleHabitWidget.prefs(context).edit()
+        for (id in appWidgetIds) e.remove("w_$id")
+        e.apply()
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Widgets.ACTION_TAP) {
+            val id = intent.getStringExtra(Widgets.EXTRA_ID) ?: return
+            val tk = LocalDate.now().toString()
+            Store.tap(context, id, tk)
+            if (Store.load(context).firstOrNull { it.id == id }?.isDone(tk) == true) Reminders.cancelHabit(context, id)
+        } else super.onReceive(context, intent)
+    }
+
+    companion object {
+        const val ALL = "__all__"
+
+        fun refresh(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            for (id in Widgets.ids(context, GridWidget::class.java)) manager.updateAppWidget(id, build(context, id))
+        }
+
+        fun build(context: Context, widgetId: Int): RemoteViews {
+            val rv = RemoteViews(context.packageName, R.layout.grid_widget)
+            val manager = AppWidgetManager.getInstance(context)
+            val opts = manager.getAppWidgetOptions(widgetId)
+            val portrait = context.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+            var wDp = if (portrait) opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) else opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
+            var hDp = if (portrait) opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) else opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+            if (wDp <= 0) wDp = 250
+            if (hDp <= 0) hDp = 110
+            // Space left for the grid after padding, header and labels
+            val gridW = (wDp - 28 - 24).coerceAtLeast(60).toFloat()
+            val gridH = (hDp - 24 - 44 - 14).coerceAtLeast(35).toFloat()
+            val gap = 2f
+            val cell = ((gridH - 6 * gap) / 7f).coerceIn(4f, 16f)
+            val weeks = ((gridW + gap) / (cell + gap)).toInt().coerceIn(4, 53)
+
+            val today = LocalDate.now()
+            val tk = today.toString()
+            val habitId = SingleHabitWidget.prefs(context).getString("w_$widgetId", null)
+            val active = Store.active(Store.load(context))
+
+            if (habitId == ALL) {
+                val due = active.filter { Logic.dueToday(it, today) }
+                val done = due.count { it.isDone(tk) }
+                rv.setTextViewText(R.id.g_title, context.getString(R.string.all_habits).substringBefore(" ("))
+                rv.setTextViewText(R.id.g_sub, "$done of ${due.size} done today")
+                rv.setImageViewBitmap(R.id.g_grid, Widgets.heatmap(context, weeks, cell, gap, true, null) { d -> Widgets.combinedLevel(active, d) })
+                rv.setImageViewBitmap(
+                    R.id.g_check,
+                    Widgets.ring(context, 144, if (due.isEmpty()) 0f else done.toFloat() / due.size, 0xFF30A14E.toInt(), "$done", due.isNotEmpty() && done == due.size)
+                )
+                rv.setOnClickPendingIntent(R.id.g_root, Widgets.openApp(context))
+                return rv
+            }
+
+            val h = active.firstOrNull { it.id == habitId }
+            if (h == null) {
+                rv.setTextViewText(R.id.g_title, context.getString(R.string.grid_widget_name))
+                rv.setTextViewText(R.id.g_sub, "Habit not found. Remove and add the widget again.")
+                rv.setOnClickPendingIntent(R.id.g_root, Widgets.openApp(context))
+                return rv
+            }
+            val s = Logic.streak(h, today)
+            val from = Logic.weekStart(today).minusWeeks((weeks - 1).toLong()).toString()
+            val total = h.counts.count { it.value >= h.target && it.key >= from }
+            rv.setTextViewText(R.id.g_title, h.title())
+            rv.setTextViewText(
+                R.id.g_sub,
+                (if (s > 0) Logic.streakLabel(h, s) + " · " else "") + "$total in $weeks weeks"
+            )
+            rv.setImageViewBitmap(R.id.g_grid, Widgets.heatmap(context, weeks, cell, gap, true, h.color) { d -> Widgets.habitLevel(h, d) })
+            val done = h.isDone(tk)
+            rv.setImageViewBitmap(
+                R.id.g_check,
+                Widgets.ring(context, 144, h.count(tk).toFloat() / h.target, h.color, if (h.isCount) "${h.count(tk)}" else "✓", done)
+            )
+            rv.setContentDescription(R.id.g_root, h.name + if (done) ", done today" else ", tap to check in")
+            rv.setOnClickPendingIntent(R.id.g_root, Widgets.tapPending(context, GridWidget::class.java, h.id))
+            rv.setOnClickPendingIntent(R.id.g_header, Widgets.openApp(context))
+            return rv
+        }
+    }
+}
+
 /** 2×2 widget: today's overall progress ring. Tap to open the app. */
 class ProgressWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
@@ -327,7 +542,26 @@ class SingleWidgetConfigActivity : Activity() {
         title.text = getString(R.string.pick_habit)
         box.addView(title)
 
+        val provider = AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId)?.provider?.className ?: ""
+        val isGrid = provider.endsWith("GridWidget")
+        fun pick(value: String) {
+            SingleHabitWidget.prefs(this).edit().putString("w_$widgetId", value).commit()
+            val views = if (isGrid) GridWidget.build(this, widgetId) else SingleHabitWidget.build(this, widgetId)
+            AppWidgetManager.getInstance(this).updateAppWidget(widgetId, views)
+            setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
+            finish()
+        }
+
         val habits = Store.active(Store.load(this))
+        if (isGrid && habits.isNotEmpty()) {
+            val all = ui.tv(18f, ui.ink, bold = true)
+            all.text = getString(R.string.all_habits)
+            all.gravity = Gravity.CENTER_VERTICAL
+            all.setPadding(ui.dp(18), 0, ui.dp(18), 0)
+            all.background = ui.rounded(ui.card, ui.dpf(16f), 0xFF30A14E.toInt(), ui.dp(2))
+            all.setOnClickListener { pick(GridWidget.ALL) }
+            box.addView(all, LinearLayout.LayoutParams(MATCH, ui.dp(58)).also { it.topMargin = ui.dp(12) })
+        }
         if (habits.isEmpty()) {
             val t = ui.tv(16f, ui.mute)
             t.text = getString(R.string.pick_habit_empty)
@@ -340,12 +574,7 @@ class SingleWidgetConfigActivity : Activity() {
             row.gravity = Gravity.CENTER_VERTICAL
             row.setPadding(ui.dp(18), 0, ui.dp(18), 0)
             row.background = ui.rounded(ui.card, ui.dpf(16f), h.color, ui.dp(2))
-            row.setOnClickListener {
-                SingleHabitWidget.prefs(this).edit().putString("w_$widgetId", h.id).commit()
-                AppWidgetManager.getInstance(this).updateAppWidget(widgetId, SingleHabitWidget.build(this, widgetId))
-                setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
-                finish()
-            }
+            row.setOnClickListener { pick(h.id) }
             box.addView(row, LinearLayout.LayoutParams(MATCH, ui.dp(58)).also { it.topMargin = ui.dp(12) })
         }
         setContentView(scroll)

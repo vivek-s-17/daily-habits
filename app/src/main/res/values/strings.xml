@@ -25,7 +25,7 @@
     <string name="widget_preview_1">✓  Drink water · 5-day streak</string>
     <string name="widget_preview_2">○  Read 20 minutes</string>
     <string name="widget_help_title">Add the widget</string>
-    <string name="widget_help_body">1. Go to your home screen and long-press an empty space.\n2. Tap Widgets.\n3. Find Daily Habits (search for it if the list is long).\n4. Drag it onto the home screen.\n\nOn Xiaomi / Redmi / POCO phones: pinch two fingers together on the home screen, then tap Widgets.\n\nTap a habit on the widget to check it in. Tap + New habit to add one.\n\nThere are three widgets: the habit list, a 1×1 single habit, and a 2×2 progress ring.</string>
+    <string name="widget_help_body">1. Go to your home screen and long-press an empty space.\n2. Tap Widgets.\n3. Find Daily Habits (search for it if the list is long).\n4. Drag it onto the home screen.\n\nOn Xiaomi / Redmi / POCO phones: pinch two fingers together on the home screen, then tap Widgets.\n\nTap a habit on the widget to check it in. Tap + New habit to add one.\n\nThere are four widgets: the habit list, a GitHub-style habit grid, a 1×1 single habit, and a 2×2 progress ring.</string>
     <string name="try_auto">Try adding automatically</string>
     <string name="ok">OK</string>
     <string name="stats">Stats</string>
@@ -66,4 +66,7 @@
     <string name="single_widget_desc">One habit: tap to check in</string>
     <string name="progress_widget_name">Today\'s progress</string>
     <string name="progress_widget_desc">Ring showing how much of today is done</string>
+    <string name="grid_widget_name">Habit grid</string>
+    <string name="grid_widget_desc">GitHub-style grid of your check-ins</string>
+    <string name="all_habits">All habits (combined)</string>
 </resources>
